@@ -1,0 +1,46 @@
+{
+  "name": "reposcope",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Open-source GitHub repo health analyzer with LLM-generated scores and insights.",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20.11"
+  },
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "build:shared": "npm run build -w @reposcope/shared",
+    "predev": "npm run build:shared",
+    "dev": "concurrently -n shared,api,worker,web -c blue,green,yellow,magenta \"npm run dev -w @reposcope/shared\" \"npm run dev -w @reposcope/api\" \"npm run dev:worker -w @reposcope/api\" \"npm run dev -w @reposcope/web\"",
+    "build": "npm run build:shared && npm run build -w @reposcope/api && npm run build -w @reposcope/web",
+    "lint": "eslint . && prettier --check .",
+    "format": "prettier --write .",
+    "pretypecheck": "npm run build:shared",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "pretest": "npm run build:shared",
+    "test": "npm run test --workspaces --if-present",
+    "db:up": "docker compose up -d --wait",
+    "db:down": "docker compose down",
+    "db:migrate": "npm run db:migrate -w @reposcope/api",
+    "db:seed": "npm run db:seed -w @reposcope/api",
+    "dev:worker": "npm run dev:worker -w @reposcope/api",
+    "facts": "npm run facts -w @reposcope/api --",
+    "cron:watchlist": "npm run cron:watchlist -w @reposcope/api",
+    "seed:demo": "npm run seed:demo -w @reposcope/api"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.17.0",
+    "@next/eslint-plugin-next": "^15.5.0",
+    "concurrently": "^9.1.0",
+    "eslint": "^9.17.0",
+    "eslint-config-prettier": "^10.0.0",
+    "eslint-plugin-react-hooks": "^5.1.0",
+    "globals": "^15.14.0",
+    "prettier": "^3.4.0",
+    "typescript": "^5.7.0",
+    "typescript-eslint": "^8.18.0"
+  }
+}
