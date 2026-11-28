@@ -123,8 +123,10 @@ export function createRepoRouter(deps: AppDeps): Router {
     }
     const slug = parseRepoSlug(`${req.params.owner ?? ''}/${file.slice(0, -'.svg'.length)}`);
     const repo = slug ? await deps.repos.findBySlug(slug) : null;
-    const latest = repo ? await deps.snapshots.latestForRepo(repo.id) : null;
-    const score = latest?.status === 'complete' ? latest.overallScore : null;
+    // Use the newest *complete* snapshot, so a failed or insufficient-data refresh doesn't
+    // wipe a previously earned score off every README showing this badge.
+    const [latestComplete] = repo ? await deps.snapshots.listCompleteForRepo(repo.id, 1) : [];
+    const score = latestComplete?.overallScore ?? null;
 
     // Always a valid image (never a 404) so READMEs don't show a broken icon.
     res.set('Content-Type', 'image/svg+xml; charset=utf-8');

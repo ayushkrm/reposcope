@@ -160,12 +160,27 @@ describe('GET /badge/:owner/:repo.svg', () => {
   it('returns a cached SVG with the score', async () => {
     const deps = makeTestDeps();
     deps.repos.findBySlug.mockResolvedValue(makeRepo());
-    deps.snapshots.latestForRepo.mockResolvedValue(completeSnapshot);
+    deps.snapshots.listCompleteForRepo.mockResolvedValue([completeSnapshot]);
     const res = await request(createApp(deps)).get('/badge/acme/widget.svg');
     expect(res.status).toBe(200);
     expect(res.headers['content-type']).toMatch(/image\/svg\+xml/);
     expect(res.headers['cache-control']).toMatch(/max-age=3600/);
     expect(svgText(res)).toContain('74/100');
+  });
+
+  it('keeps the last complete score when the latest refresh failed', async () => {
+    const deps = makeTestDeps();
+    deps.repos.findBySlug.mockResolvedValue(makeRepo());
+    deps.snapshots.latestForRepo.mockResolvedValue(
+      makeSnapshot({ id: 11, status: 'failed', overallScore: null }),
+    );
+    deps.snapshots.listCompleteForRepo.mockResolvedValue([
+      makeSnapshot({ id: 9, overallScore: 82 }),
+    ]);
+    const res = await request(createApp(deps)).get('/badge/acme/widget.svg');
+    expect(res.status).toBe(200);
+    expect(svgText(res)).toContain('82/100');
+    expect(deps.snapshots.listCompleteForRepo).toHaveBeenCalledWith(1, 1);
   });
 
   it('returns a "not analyzed" badge instead of a 404', async () => {
