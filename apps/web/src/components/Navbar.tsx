@@ -1,9 +1,11 @@
 'use client';
 
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import type { MeResponse } from '@reposcope/shared';
-import { LOGIN_URL, fetchMe, logout } from '@/lib/api';
+import { LOGIN_URL, REPO_URL, fetchMe, logout } from '@/lib/api';
+import { GithubIcon, Logo } from './Logo';
 import { UserMenu } from './UserMenu';
 
 type AuthState =
@@ -11,6 +13,7 @@ type AuthState =
 
 export function Navbar() {
   const [auth, setAuth] = useState<AuthState>({ status: 'loading' });
+  const pathname = usePathname();
 
   useEffect(() => {
     // Guard against setting state after unmount (e.g. fast navigation in dev strict mode).
@@ -37,35 +40,47 @@ export function Navbar() {
     }
   }
 
+  const link = (href: string) =>
+    `text-[15px] transition-colors ${
+      pathname.startsWith(href) ? 'font-medium text-ink' : 'text-[#3b4248] hover:text-ink'
+    }`;
+
   return (
-    <header className="border-b border-slate-800">
-      <nav className="mx-auto flex h-14 max-w-5xl items-center justify-between px-6">
-        <div className="flex items-center gap-6">
-          <Link href="/" className="font-semibold tracking-tight">
-            RepoScope
+    <header className="border-b border-transparent">
+      <nav className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-6 sm:px-8">
+        <Logo />
+        <div className="flex flex-wrap items-center gap-5 sm:gap-7">
+          <Link href="/#how" className={link('/#how')}>
+            How scoring works
           </Link>
-          <Link href="/compare" className="text-sm text-slate-400 hover:text-slate-100">
+          <Link href="/compare" className={link('/compare')}>
             Compare
           </Link>
           {auth.status === 'signed-in' && (
-            <Link href="/watchlist" className="text-sm text-slate-400 hover:text-slate-100">
+            <Link href="/watchlist" className={link('/watchlist')}>
               Watchlist
             </Link>
           )}
-        </div>
+          {REPO_URL && (
+            <a href={REPO_URL} className={link('__external')}>
+              GitHub
+            </a>
+          )}
 
-        {auth.status === 'loading' && (
-          <div className="h-8 w-8 animate-pulse rounded-full bg-slate-800" aria-hidden />
-        )}
-        {auth.status === 'anonymous' && (
-          <a
-            href={LOGIN_URL}
-            className="rounded-md bg-slate-100 px-3 py-1.5 text-sm font-medium text-slate-900 hover:bg-white"
-          >
-            Log in with GitHub
-          </a>
-        )}
-        {auth.status === 'signed-in' && <UserMenu user={auth.user} onLogout={handleLogout} />}
+          {auth.status === 'loading' && (
+            <div className="h-11 w-11 animate-pulse rounded-full bg-track" aria-hidden />
+          )}
+          {auth.status === 'anonymous' && (
+            <a
+              href={LOGIN_URL}
+              className="inline-flex min-h-11 items-center gap-2 rounded-[10px] bg-ink px-[18px] text-[15px] font-semibold text-white transition hover:bg-[#2a3036]"
+            >
+              <GithubIcon />
+              Sign in with GitHub
+            </a>
+          )}
+          {auth.status === 'signed-in' && <UserMenu user={auth.user} onLogout={handleLogout} />}
+        </div>
       </nav>
     </header>
   );

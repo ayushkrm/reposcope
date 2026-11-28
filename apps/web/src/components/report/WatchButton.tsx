@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { ApiError, LOGIN_URL, addToWatchlist, getWatchlist, removeFromWatchlist } from '@/lib/api';
+import { BUTTON } from '../ui/States';
 
 type State = 'loading' | 'anonymous' | 'watching' | 'not-watching';
 
@@ -29,10 +30,7 @@ export function WatchButton({ repoId }: { repoId: number }) {
   if (state === 'loading') return null;
   if (state === 'anonymous') {
     return (
-      <a
-        href={LOGIN_URL}
-        className="rounded-md border border-slate-700 px-3 py-1.5 text-sm hover:bg-slate-800"
-      >
+      <a href={LOGIN_URL} className={BUTTON.secondary}>
         Log in to watch
       </a>
     );
@@ -61,15 +59,15 @@ export function WatchButton({ repoId }: { repoId: number }) {
         onClick={() => void toggle()}
         disabled={pending}
         aria-pressed={watching}
-        className={`rounded-md px-3 py-1.5 text-sm font-medium disabled:opacity-60 ${
+        className={
           watching
-            ? 'bg-slate-700 text-slate-100 hover:bg-slate-600'
-            : 'bg-sky-600 text-white hover:bg-sky-500'
-        }`}
+            ? `${BUTTON.secondary} border-butter-200 bg-butter-50 text-butter-700 hover:bg-butter-100`
+            : BUTTON.primary
+        }
       >
         {watching ? '★ Watching' : '☆ Watch'}
       </button>
-      {error && <span className="text-xs text-red-300">{error}</span>}
+      {error && <span className="text-xs text-rose-700">{error}</span>}
     </span>
   );
 }

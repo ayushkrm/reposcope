@@ -12,8 +12,8 @@ export default function GlobalError({
       <body
         style={{
           fontFamily: 'system-ui, sans-serif',
-          background: '#020617',
-          color: '#f1f5f9',
+          background: '#fbf8f3',
+          color: '#24212f',
           padding: '4rem',
           textAlign: 'center',
         }}

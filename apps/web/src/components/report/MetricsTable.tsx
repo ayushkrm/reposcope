@@ -15,7 +15,7 @@ export function MetricsTable({
         <caption className="sr-only">
           Facts measured from GitHub over the last {facts.windowDays} days
         </caption>
-        <thead className="text-xs uppercase text-slate-500">
+        <thead className="text-xs text-ink-muted">
           <tr>
             <th scope="col" className="py-2 pr-4 font-medium">
               Metric
@@ -25,23 +25,23 @@ export function MetricsTable({
             </th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-slate-800">
+        <tbody className="divide-y divide-line">
           {metricRows(facts).map((row) => (
             <tr
               key={row.key}
               id={`metric-${row.key}`}
-              className="scroll-mt-20 target:bg-slate-800/60"
+              className="scroll-mt-24 transition-colors target:bg-brand-50"
             >
-              <th scope="row" className="py-2 pr-4 font-normal text-slate-300">
+              <th scope="row" className="py-2.5 pr-4 font-normal text-ink">
                 {row.label}
                 {citedSet.has(row.key) && (
-                  <span className="ml-2 rounded bg-sky-950 px-1 text-[10px] uppercase text-sky-300">
+                  <span className="ml-2 rounded-full bg-brand-100 px-2 py-0.5 text-[10px] font-semibold uppercase text-brand-700">
                     cited
                   </span>
                 )}
-                {row.hint && <span className="block text-xs text-slate-500">{row.hint}</span>}
+                {row.hint && <span className="block text-xs text-ink-muted">{row.hint}</span>}
               </th>
-              <td className="py-2 tabular-nums text-slate-100">{row.value}</td>
+              <td className="py-2.5 tabular-nums font-medium text-ink">{row.value}</td>
             </tr>
           ))}
         </tbody>
@@ -49,7 +49,7 @@ export function MetricsTable({
       {(facts.sampling.prsTruncated ||
         facts.sampling.issuesTruncated ||
         facts.sampling.commitsTruncated) && (
-        <p className="mt-3 text-xs text-slate-500">
+        <p className="mt-3 rounded-xl bg-butter-50 px-3 py-2 text-xs text-butter-700">
           Large repository: some metrics are based on the most recent items only.
         </p>
       )}

@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import { cache } from 'react';
 import { parseRepoSlug, type RepoSlug } from '@reposcope/shared';
 import { ReportBody } from '@/components/report/ReportBody';
+import { BUTTON } from '@/components/ui/States';
 import { badgeUrl, getRepoReport } from '@/lib/api';
 
 // Public, server-rendered, readable without login: what people land on from a README badge.
@@ -56,22 +57,22 @@ export default async function SharePage({ params }: SharePageProps) {
 
   const fullName = `${slug.owner}/${slug.name}`;
   return (
-    <main className="mx-auto max-w-5xl space-y-6 px-6 py-10">
-      <header className="flex flex-wrap items-center justify-between gap-4">
+    <main className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-8 sm:py-10">
+      <header className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-line bg-surface/80 p-5 shadow-[0_1px_2px_rgba(36,33,47,0.04)] sm:p-6">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">{fullName}</h1>
-          <p className="text-sm text-slate-400">Open-source health report</p>
+          <p className="text-xs font-medium text-ink-muted">Open-source health report</p>
+          <h1 className="font-mono text-xl font-medium sm:text-2xl">{fullName}</h1>
         </div>
         {/* eslint-disable-next-line @next/next/no-img-element -- external SVG badge, no optimization needed */}
         <img src={badgeUrl(slug)} alt={`RepoScope health badge for ${fullName}`} height={20} />
       </header>
       <ReportBody report={report} />
-      <p className="text-center text-sm text-slate-400">
-        Want trends and a watchlist?{' '}
-        <Link href={`/repo/${slug.owner}/${slug.name}`} className="text-sky-400 underline">
+      <div className="flex flex-col items-center gap-3 rounded-2xl border border-peach-200 bg-peach-50 p-6 text-center">
+        <p className="text-sm text-ink-soft">Want score trends and a nightly-updated watchlist?</p>
+        <Link href={`/repo/${slug.owner}/${slug.name}`} className={BUTTON.primary}>
           Open the full report
         </Link>
-      </p>
+      </div>
     </main>
   );
 }

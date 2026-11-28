@@ -10,7 +10,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { CHART_INK, SERIES_COLORS } from '@/lib/chartTheme';
+import { CHART_INK, CURSOR_FILL, SERIES_COLORS, TOOLTIP_STYLE } from '@/lib/chartTheme';
 
 export interface CompareSeries {
   label: string;
@@ -57,17 +57,16 @@ export function CompareChart({ repos }: { repos: CompareSeries[] }) {
             tickLine={false}
             axisLine={false}
           />
-          <Tooltip
-            cursor={{ fill: 'rgba(148,163,184,0.08)' }}
-            contentStyle={{
-              background: CHART_INK.tooltipBg,
-              border: '1px solid #334155',
-              borderRadius: 6,
-            }}
-            labelStyle={{ color: CHART_INK.secondary }}
-            itemStyle={{ color: CHART_INK.primary }}
+          <Tooltip {...TOOLTIP_STYLE} cursor={{ fill: CURSOR_FILL }} />
+          <Legend
+            iconType="circle"
+            itemSorter={null}
+            formatter={(value: string) => (
+              <span style={{ color: CHART_INK.secondary }}>{value}</span>
+            )}
+            iconSize={8}
+            wrapperStyle={{ color: CHART_INK.secondary, fontSize: 12, paddingTop: 8 }}
           />
-          <Legend wrapperStyle={{ color: CHART_INK.secondary, fontSize: 12 }} />
           {repos.map((repo, i) => (
             <Bar
               key={repo.label}

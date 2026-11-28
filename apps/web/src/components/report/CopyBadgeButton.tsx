@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import type { RepoSlug } from '@reposcope/shared';
 import { badgeMarkdown } from '@/lib/api';
+import { BUTTON } from '../ui/States';
 
 export function CopyBadgeButton({ slug }: { slug: RepoSlug }) {
   const [copied, setCopied] = useState(false);
@@ -20,11 +21,7 @@ export function CopyBadgeButton({ slug }: { slug: RepoSlug }) {
   }
 
   return (
-    <button
-      type="button"
-      onClick={() => void copy()}
-      className="rounded-md border border-slate-700 px-3 py-1.5 text-sm hover:bg-slate-800"
-    >
+    <button type="button" onClick={() => void copy()} className={BUTTON.secondary}>
       {copied ? 'Copied!' : 'Copy badge markdown'}
     </button>
   );

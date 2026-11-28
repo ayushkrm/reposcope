@@ -24,6 +24,9 @@ export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:30
 /** Full-page navigation (not fetch) because the OAuth flow bounces through github.com. */
 export const LOGIN_URL = `${API_URL}/auth/github`;
 
+/** Public source repository (footer and nav links). Links are hidden when unset. */
+export const REPO_URL = process.env.NEXT_PUBLIC_REPO_URL ?? '';
+
 /** Carries the HTTP status so the UI can show the right state (401 -> login, 404 -> empty). */
 export class ApiError extends Error {
   constructor(

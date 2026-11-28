@@ -6,7 +6,8 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { parseRepoSlug, type CompareResponse, type RepoSlug } from '@reposcope/shared';
 import { compareRepos } from '@/lib/api';
 import { formatHours, formatPercent } from '@/lib/format';
-import { Card, EmptyState, ErrorState, LoadingBlock } from '../ui/States';
+import { BUTTON, Card, EmptyState, ErrorState, LoadingBlock } from '../ui/States';
+import { Tabs } from '../ui/Tabs';
 import { CompareChart, type CompareSeries } from './CompareChart';
 
 type State =
@@ -65,10 +66,17 @@ export function CompareClient() {
       : [];
 
   return (
-    <main className="mx-auto max-w-5xl space-y-6 px-6 py-10">
-      <h1 className="text-2xl font-bold tracking-tight">Compare repositories</h1>
+    <main className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-8 sm:py-10">
+      <div>
+        <h1 className="font-display text-3xl font-bold tracking-tight">Compare repositories</h1>
+        <p className="mt-1 text-sm text-ink-soft">Put 2–3 analyzed repositories side by side.</p>
+      </div>
 
-      <form onSubmit={submit} className="grid gap-2 sm:grid-cols-[1fr_1fr_1fr_auto]" noValidate>
+      <form
+        onSubmit={submit}
+        className="grid gap-2 rounded-2xl border border-line bg-surface/80 p-3 shadow-[0_1px_2px_rgba(36,33,47,0.04)] sm:grid-cols-[1fr_1fr_1fr_auto]"
+        noValidate
+      >
         {inputs.map((value, i) => (
           <input
             key={i}
@@ -78,17 +86,14 @@ export function CompareClient() {
             onChange={(e) =>
               setInputs((prev) => prev.map((v, j) => (j === i ? e.target.value : v)))
             }
-            className="rounded-md border border-slate-700 bg-slate-900 px-3 py-2 text-sm placeholder:text-slate-500 focus:border-sky-500 focus:outline-none"
+            className="rounded-xl border border-line bg-surface px-3 py-2.5 text-sm text-ink placeholder:text-ink-muted focus:border-brand-600 focus:ring-4 focus:ring-brand-100 focus:outline-none"
           />
         ))}
-        <button
-          type="submit"
-          className="rounded-md bg-sky-600 px-4 py-2 text-sm font-medium text-white hover:bg-sky-500"
-        >
+        <button type="submit" className={BUTTON.primary}>
           Compare
         </button>
       </form>
-      {formError && <p className="text-sm text-red-300">{formError}</p>}
+      {formError && <p className="text-sm text-rose-700">{formError}</p>}
 
       {state.kind === 'idle' && (
         <EmptyState
@@ -99,60 +104,85 @@ export function CompareClient() {
       {state.kind === 'loading' && <LoadingBlock />}
       {state.kind === 'error' && <ErrorState message={state.message} />}
       {state.kind === 'ready' && (
-        <>
-          {scored.length >= 2 ? (
-            <Card title="Scores">
-              <CompareChart repos={scored} />
-            </Card>
-          ) : (
-            <EmptyState
-              title="Not enough scored repos"
-              message="At least two of these need a completed analysis."
-            />
-          )}
-          <Card title="Summary">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm tabular-nums">
-                <thead className="text-xs uppercase text-slate-500">
-                  <tr>
-                    <th className="py-2 pr-4 font-medium">Repository</th>
-                    <th className="py-2 pr-4 font-medium">Overall</th>
-                    <th className="py-2 pr-4 font-medium">PR merge (median)</th>
-                    <th className="py-2 pr-4 font-medium">First response</th>
-                    <th className="py-2 pr-4 font-medium">Issue close</th>
-                    <th className="py-2 pr-4 font-medium">Commits/wk</th>
-                    <th className="py-2 font-medium">Good first issues</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-800">
-                  {state.data.repos.map((r) => {
-                    const facts = r.snapshot?.facts;
-                    const m = facts?.status === 'ok' ? facts.metrics : null;
-                    return (
-                      <tr key={`${r.owner}/${r.name}`}>
-                        <td className="py-2 pr-4">
-                          <Link href={`/repo/${r.owner}/${r.name}`} className="hover:underline">
-                            {r.owner}/{r.name}
-                          </Link>
-                        </td>
-                        <td className="py-2 pr-4 font-semibold">
-                          {r.snapshot?.overallScore ?? '—'}
-                        </td>
-                        <td className="py-2 pr-4">{m ? formatHours(m.medianPrMergeHours) : '—'}</td>
-                        <td className="py-2 pr-4">
-                          {m ? formatHours(m.medianFirstResponseHours) : '—'}
-                        </td>
-                        <td className="py-2 pr-4">{m ? formatPercent(m.issueCloseRatio) : '—'}</td>
-                        <td className="py-2 pr-4">{m ? m.medianCommitsPerWeek : '—'}</td>
-                        <td className="py-2">{m ? m.goodFirstIssueCount : '—'}</td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          </Card>
-        </>
+        <Tabs
+          label="Comparison views"
+          items={[
+            {
+              id: 'scores',
+              label: 'Scores',
+              icon: '▥',
+              tone: 'powder',
+              content:
+                scored.length >= 2 ? (
+                  <Card title="Scores">
+                    <CompareChart repos={scored} />
+                  </Card>
+                ) : (
+                  <EmptyState
+                    title="Not enough scored repos"
+                    message="At least two of these need a completed analysis."
+                  />
+                ),
+            },
+            {
+              id: 'details',
+              label: 'Details',
+              icon: '☰',
+              tone: 'butter',
+              content: (
+                <Card title="Key facts" subtitle="Latest analysis of each repository">
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-sm tabular-nums">
+                      <thead className="text-xs text-ink-muted">
+                        <tr>
+                          <th className="py-2 pr-4 font-medium">Repository</th>
+                          <th className="py-2 pr-4 font-medium">Overall</th>
+                          <th className="py-2 pr-4 font-medium">PR merge (median)</th>
+                          <th className="py-2 pr-4 font-medium">First response</th>
+                          <th className="py-2 pr-4 font-medium">Issue close</th>
+                          <th className="py-2 pr-4 font-medium">Commits/wk</th>
+                          <th className="py-2 font-medium">Good first issues</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-line text-ink">
+                        {state.data.repos.map((r) => {
+                          const facts = r.snapshot?.facts;
+                          const m = facts?.status === 'ok' ? facts.metrics : null;
+                          return (
+                            <tr key={`${r.owner}/${r.name}`}>
+                              <td className="py-2 pr-4">
+                                <Link
+                                  href={`/repo/${r.owner}/${r.name}`}
+                                  className="font-medium hover:text-brand-700"
+                                >
+                                  {r.owner}/{r.name}
+                                </Link>
+                              </td>
+                              <td className="py-2 pr-4 font-semibold">
+                                {r.snapshot?.overallScore ?? '—'}
+                              </td>
+                              <td className="py-2 pr-4">
+                                {m ? formatHours(m.medianPrMergeHours) : '—'}
+                              </td>
+                              <td className="py-2 pr-4">
+                                {m ? formatHours(m.medianFirstResponseHours) : '—'}
+                              </td>
+                              <td className="py-2 pr-4">
+                                {m ? formatPercent(m.issueCloseRatio) : '—'}
+                              </td>
+                              <td className="py-2 pr-4">{m ? m.medianCommitsPerWeek : '—'}</td>
+                              <td className="py-2">{m ? m.goodFirstIssueCount : '—'}</td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                </Card>
+              ),
+            },
+          ]}
+        />
       )}
     </main>
   );

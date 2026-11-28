@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { parseRepoSlug, type RepoSlug } from '@reposcope/shared';
 import { ApiError, LOGIN_URL, analyzeRepo, getJob } from '@/lib/api';
 import { PollAbortedError, PollTimeoutError, pollJob } from '@/lib/poll';
-import { Spinner } from './ui/States';
+import { BUTTON, Spinner } from './ui/States';
 
 type Phase =
   | { kind: 'idle' }
@@ -89,44 +89,61 @@ export function RepoSearchForm({ initialValue = '' }: { initialValue?: string })
       <label htmlFor="repo" className="sr-only">
         GitHub repository
       </label>
-      <div className="flex flex-col gap-2 sm:flex-row">
-        <input
-          id="repo"
-          value={value}
-          onChange={(e) => setValue(e.target.value)}
-          onBlur={() => setTouched(true)}
-          placeholder="owner/name, e.g. expressjs/express"
-          autoComplete="off"
-          spellCheck={false}
-          disabled={busy}
-          aria-invalid={showInvalid}
-          aria-describedby="repo-help"
-          className="flex-1 rounded-md border border-slate-700 bg-slate-900 px-4 py-3 text-slate-100 placeholder:text-slate-500 focus:border-sky-500 focus:outline-none disabled:opacity-60"
-        />
-        <button
-          type="submit"
-          disabled={busy}
-          className="rounded-md bg-sky-600 px-5 py-3 font-medium text-white hover:bg-sky-500 disabled:cursor-not-allowed disabled:opacity-60"
+      <div className="flex flex-wrap gap-3">
+        <div
+          className={`flex min-h-14 flex-[1_1_280px] items-center gap-2.5 rounded-xl border-[1.5px] bg-surface px-4 focus-within:border-brand-600 focus-within:ring-4 focus-within:ring-brand-100 ${
+            showInvalid ? 'border-rose-700' : 'border-[#cbd1cd]'
+          }`}
         >
+          <span className="font-mono text-[15px] text-ink-muted" aria-hidden>
+            github.com/
+          </span>
+          <input
+            id="repo"
+            value={value}
+            onChange={(e) => setValue(e.target.value)}
+            onBlur={() => setTouched(true)}
+            placeholder="owner/name"
+            autoComplete="off"
+            spellCheck={false}
+            disabled={busy}
+            aria-invalid={showInvalid}
+            aria-describedby="repo-help"
+            className="min-w-0 flex-1 border-0 bg-transparent font-mono text-base text-ink outline-none placeholder:text-ink-muted focus-visible:outline-none disabled:opacity-60"
+          />
+        </div>
+        <button type="submit" disabled={busy} className={BUTTON.primaryLarge}>
           Analyze
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.2"
+            strokeLinecap="round"
+            aria-hidden
+          >
+            <path d="M5 12h14M13 6l6 6-6 6" />
+          </svg>
         </button>
       </div>
 
       <div id="repo-help" className="mt-3 min-h-6 text-sm" aria-live="polite">
         {showInvalid && (
-          <p className="text-red-300">Enter a repository as owner/name or paste its GitHub URL.</p>
+          <p className="text-rose-700">Enter a repository as owner/name or paste its GitHub URL.</p>
         )}
         {busy && <Spinner label={PROGRESS_LABEL[phase.kind]} />}
         {phase.kind === 'needs-login' && (
-          <p className="text-slate-300">
-            <a href={LOGIN_URL} className="text-sky-400 underline">
+          <p className="text-ink-soft">
+            <a href={LOGIN_URL} className="font-semibold text-brand-700 underline">
               Log in with GitHub
             </a>{' '}
             to analyze repositories. We use your token so requests count against your own GitHub
             rate limit.
           </p>
         )}
-        {phase.kind === 'error' && <p className="text-red-300">{phase.message}</p>}
+        {phase.kind === 'error' && <p className="text-rose-700">{phase.message}</p>}
       </div>
     </form>
   );

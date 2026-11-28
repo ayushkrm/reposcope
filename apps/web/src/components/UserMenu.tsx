@@ -38,7 +38,7 @@ export function UserMenu({ user, onLogout }: UserMenuProps) {
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label={`Account menu for ${user.username}`}
-        className="flex items-center rounded-full ring-slate-500 focus:outline-none focus-visible:ring-2"
+        className="flex items-center rounded-full ring-2 ring-brand-100 transition hover:ring-brand-200"
       >
         {user.avatarUrl ? (
           <Image
@@ -49,7 +49,7 @@ export function UserMenu({ user, onLogout }: UserMenuProps) {
             className="h-8 w-8 rounded-full"
           />
         ) : (
-          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-700 text-sm font-medium">
+          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-100 text-sm font-semibold text-brand-700">
             {user.username.charAt(0).toUpperCase()}
           </span>
         )}
@@ -58,10 +58,10 @@ export function UserMenu({ user, onLogout }: UserMenuProps) {
       {open && (
         <div
           role="menu"
-          className="absolute right-0 mt-2 w-48 overflow-hidden rounded-md border border-slate-800 bg-slate-900 shadow-lg"
+          className="absolute right-0 mt-2 w-52 overflow-hidden rounded-2xl border border-line bg-surface shadow-[0_12px_32px_rgba(36,33,47,0.12)]"
         >
-          <p className="truncate border-b border-slate-800 px-4 py-2 text-sm text-slate-400">
-            Signed in as <span className="font-medium text-slate-100">{user.username}</span>
+          <p className="truncate border-b border-line px-4 py-3 text-sm text-ink-muted">
+            Signed in as <span className="font-semibold text-ink">{user.username}</span>
           </p>
           <button
             type="button"
@@ -70,7 +70,7 @@ export function UserMenu({ user, onLogout }: UserMenuProps) {
               setOpen(false);
               void onLogout();
             }}
-            className="block w-full px-4 py-2 text-left text-sm hover:bg-slate-800"
+            className="block w-full px-4 py-2.5 text-left text-sm text-ink hover:bg-rose-50 hover:text-rose-700"
           >
             Log out
           </button>

@@ -1,1 +1,64 @@
 @import 'tailwindcss';
+
+/*
+ * RepoScope theme: calm neutral surfaces, one teal brand color, and muted tones for status.
+ * Text always uses the ink tokens or a tone's -700 step, which stays above 4.5:1 on its tint.
+ */
+@theme {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-space-grotesk), var(--font-inter), ui-sans-serif, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
+
+  --color-canvas: #f6f7f5;
+  --color-surface: #ffffff;
+  --color-line: #e1e5e2;
+  --color-track: #edf0ee;
+  --color-ink: #12161a;
+  --color-ink-soft: #4a5157;
+  --color-ink-muted: #5b6268;
+
+  --color-brand-50: #eef6f4;
+  --color-brand-100: #e1f0ec;
+  --color-brand-200: #c3e1d9;
+  --color-brand-600: #0b6e5f;
+  --color-brand-700: #064e43;
+
+  --color-mint-50: #eef6f4;
+  --color-mint-100: #e1f0ec;
+  --color-mint-200: #c3e1d9;
+  --color-mint-700: #0b6e5f;
+
+  --color-peach-50: #fbf3ea;
+  --color-peach-100: #f6e4d0;
+  --color-peach-200: #ebcba8;
+  --color-peach-700: #9a4e08;
+
+  --color-powder-50: #f1f4f7;
+  --color-powder-100: #e3e9ef;
+  --color-powder-200: #ccd6e0;
+  --color-powder-700: #33506b;
+
+  --color-butter-50: #f8f6ef;
+  --color-butter-100: #f0ecdd;
+  --color-butter-200: #e0d8be;
+  --color-butter-700: #6b5a1e;
+
+  --color-rose-50: #fbf0ef;
+  --color-rose-100: #f5dedc;
+  --color-rose-200: #e8bdb9;
+  --color-rose-700: #a3312a;
+}
+
+@layer base {
+  body {
+    background-color: var(--color-canvas);
+  }
+  a {
+    color: inherit;
+  }
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-brand-600);
+  outline-offset: 2px;
+}
