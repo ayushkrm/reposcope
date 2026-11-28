@@ -6,7 +6,7 @@ import { createRepoStore } from '../db/repos';
 import { createSnapshotStore } from '../db/snapshots';
 import { createWatchlistStore } from '../db/watchlist';
 import { parseQueueEnv } from '../env';
-import { createAnalyzeQueue, createRedis } from '../queue/analyzeQueue';
+import { createAnalyzeQueue, createRedis, requireRedisUrl } from '../queue/analyzeQueue';
 import { createMemoryRateLimiter } from '../queue/rateLimiter';
 
 // Runs the nightly watchlist refresh right now (npm run cron:watchlist). Needs the worker
@@ -14,7 +14,7 @@ import { createMemoryRateLimiter } from '../queue/rateLimiter';
 async function main(): Promise<void> {
   const env = parseQueueEnv(process.env);
   const pool = createPool(env.DATABASE_URL);
-  const redis = createRedis(env.REDIS_URL);
+  const redis = createRedis(requireRedisUrl(env.REDIS_URL, 'cron:watchlist'));
   const queue = createAnalyzeQueue(redis);
   try {
     const result = await refreshWatchlist({

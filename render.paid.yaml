@@ -1,0 +1,96 @@
+# PAID Render Blueprint (~$30/month): separate worker + Render Postgres + Render Key Value.
+# The free setup is render.yaml. To use this file, pick it as the Blueprint path on Render.
+# The web app deploys to Vercel (see apps/web/vercel.json).
+# Values marked `sync: false` are secrets you enter in the Render dashboard on first deploy.
+
+databases:
+  - name: reposcope-db
+    databaseName: reposcope
+    user: reposcope
+    plan: basic-256mb
+
+services:
+  # BullMQ stores queue state here; noeviction stops Redis from silently dropping jobs.
+  - type: keyvalue
+    name: reposcope-redis
+    plan: starter
+    maxmemoryPolicy: noeviction
+    ipAllowList: [] # only reachable from services in this Render account
+
+  - type: web
+    name: reposcope-api
+    runtime: node
+    plan: starter
+    healthCheckPath: /health
+    # --include=dev: TypeScript is a devDependency and NODE_ENV=production would skip it.
+    buildCommand: npm ci --include=dev && npm run build:shared && npm run build -w @reposcope/api
+    # Migrations are idempotent and lock-protected, so running them on every start is safe.
+    startCommand: npm run db:migrate:prod -w @reposcope/api && npm run start -w @reposcope/api
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: '22'
+      - key: DATABASE_URL
+        fromDatabase:
+          name: reposcope-db
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: reposcope-redis
+          property: connectionString
+      - key: WEB_ORIGIN
+        sync: false # e.g. https://reposcope.vercel.app (no trailing slash)
+      - key: GITHUB_CLIENT_ID
+        sync: false
+      - key: GITHUB_CLIENT_SECRET
+        sync: false
+      - key: GITHUB_CALLBACK_URL
+        sync: false # e.g. https://reposcope-api.onrender.com/auth/github/callback
+      - key: JWT_SECRET
+        generateValue: true
+      - key: TOKEN_ENCRYPTION_KEY
+        sync: false # must be exactly 32 bytes base64; generate locally (see README)
+      - key: ANALYZE_RATE_LIMIT_PER_HOUR
+        value: '10'
+
+  - type: worker
+    name: reposcope-worker
+    runtime: node
+    plan: starter
+    # --include=dev: TypeScript is a devDependency and NODE_ENV=production would skip it.
+    buildCommand: npm ci --include=dev && npm run build:shared && npm run build -w @reposcope/api
+    startCommand: npm run start:worker -w @reposcope/api
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: '22'
+      - key: DATABASE_URL
+        fromDatabase:
+          name: reposcope-db
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: reposcope-redis
+          property: connectionString
+      - key: TOKEN_ENCRYPTION_KEY
+        sync: false # must be the SAME value as the API, or user tokens can't be decrypted
+      - key: LLM_PROVIDER
+        value: groq
+      - key: LLM_MODEL
+        value: openai/gpt-oss-120b
+      - key: LLM_API_KEY
+        sync: false # Groq key
+      - key: LLM_FALLBACK_PROVIDER
+        value: gemini
+      - key: LLM_FALLBACK_MODEL
+        value: gemini-3.5-flash
+      - key: LLM_FALLBACK_API_KEY
+        sync: false # Gemini key
+      - key: GITHUB_FALLBACK_TOKEN
+        sync: false
+      - key: WORKER_CONCURRENCY
+        value: '2'

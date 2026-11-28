@@ -45,13 +45,14 @@ export function createMemoryRateLimiter(
   { limit, windowSeconds }: RateLimitConfig,
   now: () => number = Date.now,
 ): RateLimiter {
-  const counts = new Map<string, number>();
+  // One entry per key, reset when its window rolls over, so memory stays bounded by user count.
+  const windows = new Map<string, { bucket: number; count: number }>();
   return {
     async hit(key) {
       const { bucket, retryAfterSeconds } = windowFor(now(), windowSeconds);
-      const mapKey = `${key}:${bucket}`;
-      const count = (counts.get(mapKey) ?? 0) + 1;
-      counts.set(mapKey, count);
+      const current = windows.get(key);
+      const count = current && current.bucket === bucket ? current.count + 1 : 1;
+      windows.set(key, { bucket, count });
       return { allowed: count <= limit, retryAfterSeconds };
     },
   };

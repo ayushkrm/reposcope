@@ -1,17 +1,14 @@
 import 'dotenv/config';
 import { Worker } from 'bullmq';
 import cron from 'node-cron';
-import { processAnalyzeJob, type ProcessDeps } from './analysis/processJob';
 import { refreshWatchlist } from './analysis/refreshWatchlist';
-import { parseEncryptionKey } from './auth/crypto';
+import { createProcessDeps, describeLlm, runAnalyzeJob } from './analysis/runtime';
 import { createJobStore } from './db/jobs';
 import { createPool } from './db/pool';
 import { createRepoStore } from './db/repos';
 import { createSnapshotStore } from './db/snapshots';
 import { createWatchlistStore } from './db/watchlist';
 import { parseWorkerEnv } from './env';
-import { collectFacts } from './github/collectFacts';
-import { createLLMClientWithFallback } from './llm';
 import {
   ANALYZE_QUEUE,
   AnalyzeJobDataSchema,
@@ -22,6 +19,12 @@ import { createRedisRateLimiter } from './queue/rateLimiter';
 import { createUserStore } from './users/store';
 
 const env = parseWorkerEnv(process.env);
+if (!env.REDIS_URL) {
+  // Without Redis there is no queue to consume: the API runs analyses itself instead.
+  throw new Error(
+    'REDIS_URL is required for the standalone worker. Without Redis, run only the API: it processes analyses in-process.',
+  );
+}
 const pool = createPool(env.DATABASE_URL);
 const redis = createRedis(env.REDIS_URL);
 
@@ -33,35 +36,13 @@ const stores = {
   watchlist: createWatchlistStore(pool),
 };
 
-const processDeps: ProcessDeps = {
-  ...stores,
-  llm: createLLMClientWithFallback(
-    { provider: env.LLM_PROVIDER, model: env.LLM_MODEL, apiKey: env.LLM_API_KEY },
-    env.LLM_FALLBACK_PROVIDER && env.LLM_FALLBACK_MODEL && env.LLM_FALLBACK_API_KEY
-      ? {
-          provider: env.LLM_FALLBACK_PROVIDER,
-          model: env.LLM_FALLBACK_MODEL,
-          apiKey: env.LLM_FALLBACK_API_KEY,
-        }
-      : null,
-    (err) =>
-      console.warn(
-        `[worker] ${env.LLM_PROVIDER} failed, falling back to ${env.LLM_FALLBACK_PROVIDER}:`,
-        err instanceof Error ? err.message : err,
-      ),
-  ),
-  collectFacts,
-  encryptionKey: parseEncryptionKey(env.TOKEN_ENCRYPTION_KEY),
-  fallbackGithubToken: env.GITHUB_FALLBACK_TOKEN ?? null,
-};
+const processDeps = createProcessDeps(env, stores);
 
 const worker = new Worker(
   ANALYZE_QUEUE,
   async (job) => {
     const data = AnalyzeJobDataSchema.parse(job.data);
-    const outcome = await processAnalyzeJob(processDeps, data);
-    console.log(`[worker] job ${data.jobId} ${data.owner}/${data.name}: ${outcome.status}`);
-    return outcome;
+    return runAnalyzeJob(processDeps, data);
   },
   { connection: redis, concurrency: env.WORKER_CONCURRENCY },
 );
@@ -97,12 +78,7 @@ const cronTask = cron.schedule(
   { timezone: 'UTC' },
 );
 
-const fallbackNote = env.LLM_FALLBACK_PROVIDER
-  ? `, fallback ${env.LLM_FALLBACK_PROVIDER}/${env.LLM_FALLBACK_MODEL}`
-  : '';
-console.log(
-  `[worker] listening on "${ANALYZE_QUEUE}" (${env.LLM_PROVIDER}/${env.LLM_MODEL}${fallbackNote}); cron 02:00 UTC`,
-);
+console.log(`[worker] listening on "${ANALYZE_QUEUE}" (${describeLlm(env)}); cron 02:00 UTC`);
 
 async function shutdown(): Promise<void> {
   await cronTask.stop();

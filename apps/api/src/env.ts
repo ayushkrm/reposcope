@@ -15,7 +15,11 @@ const DbEnvSchema = z.object({
 
 // Shared by the API server and the worker.
 const QueueEnvSchema = DbEnvSchema.extend({
-  REDIS_URL: z.string().min(1).default('redis://localhost:6379'),
+  /**
+   * Optional. Set: BullMQ queue + separate worker. Unset: the API runs analyses in-process
+   * (single instance, e.g. a free host) and needs the worker's LLM settings too.
+   */
+  REDIS_URL: z.string().min(1).optional(),
   TOKEN_ENCRYPTION_KEY: base64Key32,
 });
 
@@ -28,6 +32,8 @@ const EnvSchema = QueueEnvSchema.extend({
   // HS256 is only as strong as its secret; 32+ chars keeps brute force out of reach.
   JWT_SECRET: z.string().min(32, 'must be at least 32 characters'),
   ANALYZE_RATE_LIMIT_PER_HOUR: z.coerce.number().int().positive().default(10),
+  /** Enables POST /internal/refresh-watchlist for an external scheduler. */
+  CRON_SECRET: z.string().min(32, 'must be at least 32 characters').optional(),
 });
 
 const WorkerEnvSchema = QueueEnvSchema.extend({
@@ -62,8 +68,14 @@ export type WorkerEnv = z.infer<typeof WorkerEnvSchema>;
 
 type EnvSource = Record<string, string | undefined>;
 
+// Hosting dashboards often store a blank field as "". Treat that as unset, so optional settings
+// (REDIS_URL, GITHUB_FALLBACK_TOKEN, ...) can be left empty and required ones still report "Required".
+function withoutBlanks(source: EnvSource): EnvSource {
+  return Object.fromEntries(Object.entries(source).filter(([, value]) => value?.trim() !== ''));
+}
+
 function parseWith<T extends z.ZodTypeAny>(schema: T, source: EnvSource): z.infer<T> {
-  const result = schema.safeParse(source);
+  const result = schema.safeParse(withoutBlanks(source));
   if (!result.success) {
     const issues = result.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ');
     throw new Error(`Invalid environment variables: ${issues}`);

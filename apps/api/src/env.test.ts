@@ -55,12 +55,19 @@ describe('parseWorkerEnv', () => {
     LLM_API_KEY: 'sk-test',
   };
 
-  it('defaults provider, model and redis', () => {
+  it('defaults provider and model, and leaves Redis optional', () => {
     const env = parseWorkerEnv(workerEnv);
     expect(env.LLM_PROVIDER).toBe('anthropic');
     expect(env.LLM_MODEL).toBe('claude-opus-5-5');
-    expect(env.REDIS_URL).toBe('redis://localhost:6379');
+    expect(env.REDIS_URL).toBeUndefined();
     expect(env.GITHUB_FALLBACK_TOKEN).toBeUndefined();
+  });
+
+  it('treats blank values as unset', () => {
+    const env = parseWorkerEnv({ ...workerEnv, REDIS_URL: '', GITHUB_FALLBACK_TOKEN: '  ' });
+    expect(env.REDIS_URL).toBeUndefined();
+    expect(env.GITHUB_FALLBACK_TOKEN).toBeUndefined();
+    expect(() => parseWorkerEnv({ ...workerEnv, LLM_API_KEY: '' })).toThrow(/LLM_API_KEY/);
   });
 
   it('requires an LLM key and rejects unknown providers', () => {

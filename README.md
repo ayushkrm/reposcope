@@ -77,28 +77,29 @@ Useful commands:
 
 ### API and worker (`apps/api/.env`)
 
-| Variable                      | Used by   | Required      | Description                                                                                |
-| ----------------------------- | --------- | ------------- | ------------------------------------------------------------------------------------------ |
-| `NODE_ENV`                    | both      | no            | `development` / `test` / `production`. In production, cookies are `Secure; SameSite=None`. |
-| `PORT`                        | api       | no            | Default `4000`.                                                                            |
-| `DATABASE_URL`                | both      | yes           | Postgres connection string.                                                                |
-| `REDIS_URL`                   | both      | no            | Default `redis://localhost:6379`. Use a `noeviction` Redis in production.                  |
-| `WEB_ORIGIN`                  | api       | yes in prod   | Exact web origin for CORS and the post-login redirect, no trailing slash.                  |
-| `GITHUB_CLIENT_ID`            | api       | yes           | GitHub OAuth App client id.                                                                |
-| `GITHUB_CLIENT_SECRET`        | api       | yes           | GitHub OAuth App secret.                                                                   |
-| `GITHUB_CALLBACK_URL`         | api       | yes in prod   | `https://<api>/auth/github/callback`; must match the OAuth App.                            |
-| `JWT_SECRET`                  | api       | yes           | 32+ characters; signs the session cookie.                                                  |
-| `TOKEN_ENCRYPTION_KEY`        | both      | yes           | 32 random bytes, base64. **Must be identical on api and worker.**                          |
-| `ANALYZE_RATE_LIMIT_PER_HOUR` | api       | no            | Per-user analyses per hour (default 10).                                                   |
-| `LLM_PROVIDER`                | worker    | no            | `anthropic` (default), `groq` or `gemini`.                                                 |
-| `LLM_MODEL`                   | worker    | no            | Defaults per provider: `claude-opus-5-5`, `openai/gpt-oss-120b`, `gemini-3.5-flash`.       |
-| `LLM_API_KEY`                 | worker    | yes           | API key for `LLM_PROVIDER`.                                                                |
-| `LLM_FALLBACK_PROVIDER`       | worker    | no            | Second provider, tried when the primary one errors out (outage, quota, refusal).           |
-| `LLM_FALLBACK_MODEL`          | worker    | no            | Defaults per provider, as for `LLM_MODEL`.                                                 |
-| `LLM_FALLBACK_API_KEY`        | worker    | with fallback | API key for `LLM_FALLBACK_PROVIDER`.                                                       |
-| `GITHUB_FALLBACK_TOKEN`       | worker    | recommended   | Token for system jobs (cron, demo seed). A read-only fine-grained PAT is enough.           |
-| `WORKER_CONCURRENCY`          | worker    | no            | Parallel analyses (default 2).                                                             |
-| `GITHUB_TOKEN`                | facts CLI | dev only      | Token for `npm run facts`.                                                                 |
+| Variable                      | Used by   | Required      | Description                                                                                  |
+| ----------------------------- | --------- | ------------- | -------------------------------------------------------------------------------------------- |
+| `NODE_ENV`                    | both      | no            | `development` / `test` / `production`. In production, cookies are `Secure; SameSite=None`.   |
+| `PORT`                        | api       | no            | Default `4000`.                                                                              |
+| `DATABASE_URL`                | both      | yes           | Postgres connection string.                                                                  |
+| `REDIS_URL`                   | both      | no            | Set: BullMQ queue + separate worker. Unset: the API runs analyses in-process (one instance). |
+| `CRON_SECRET`                 | api       | no            | 32+ chars. Enables `POST /internal/refresh-watchlist` for an external scheduler.             |
+| `WEB_ORIGIN`                  | api       | yes in prod   | Exact web origin for CORS and the post-login redirect, no trailing slash.                    |
+| `GITHUB_CLIENT_ID`            | api       | yes           | GitHub OAuth App client id.                                                                  |
+| `GITHUB_CLIENT_SECRET`        | api       | yes           | GitHub OAuth App secret.                                                                     |
+| `GITHUB_CALLBACK_URL`         | api       | yes in prod   | `https://<api>/auth/github/callback`; must match the OAuth App.                              |
+| `JWT_SECRET`                  | api       | yes           | 32+ characters; signs the session cookie.                                                    |
+| `TOKEN_ENCRYPTION_KEY`        | both      | yes           | 32 random bytes, base64. **Must be identical on api and worker.**                            |
+| `ANALYZE_RATE_LIMIT_PER_HOUR` | api       | no            | Per-user analyses per hour (default 10).                                                     |
+| `LLM_PROVIDER`                | worker    | no            | `anthropic` (default), `groq` or `gemini`.                                                   |
+| `LLM_MODEL`                   | worker    | no            | Defaults per provider: `claude-opus-5-5`, `openai/gpt-oss-120b`, `gemini-3.5-flash`.         |
+| `LLM_API_KEY`                 | worker    | yes           | API key for `LLM_PROVIDER`.                                                                  |
+| `LLM_FALLBACK_PROVIDER`       | worker    | no            | Second provider, tried when the primary one errors out (outage, quota, refusal).             |
+| `LLM_FALLBACK_MODEL`          | worker    | no            | Defaults per provider, as for `LLM_MODEL`.                                                   |
+| `LLM_FALLBACK_API_KEY`        | worker    | with fallback | API key for `LLM_FALLBACK_PROVIDER`.                                                         |
+| `GITHUB_FALLBACK_TOKEN`       | worker    | recommended   | Token for system jobs (cron, demo seed). A read-only fine-grained PAT is enough.             |
+| `WORKER_CONCURRENCY`          | worker    | no            | Parallel analyses (default 2).                                                               |
+| `GITHUB_TOKEN`                | facts CLI | dev only      | Token for `npm run facts`.                                                                   |
 
 ### Web (`apps/web/.env.local`, or Vercel project settings)
 
@@ -109,8 +110,22 @@ Useful commands:
 
 ## Deployment
 
-- **API + worker + Postgres + Redis:** [render.yaml](render.yaml) (Render Blueprint)
-- **Web:** Vercel, root directory `apps/web` ([apps/web/vercel.json](apps/web/vercel.json))
+### Free (default)
+
+| Piece                          | Host                    | Notes                                                                                                      |
+| ------------------------------ | ----------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Web                            | Vercel Hobby            | Root directory `apps/web` ([apps/web/vercel.json](apps/web/vercel.json))                                   |
+| API (runs analyses in-process) | Render free web service | [render.yaml](render.yaml); sleeps after 15 min idle, ~1 min cold start                                    |
+| Postgres                       | Neon free tier          | `DATABASE_URL` with `?sslmode=require`                                                                     |
+| Nightly refresh                | GitHub Actions          | [nightly-refresh.yml](.github/workflows/nightly-refresh.yml); set `API_URL` and `CRON_SECRET` repo secrets |
+
+No Redis is needed: without `REDIS_URL` the API processes analyses itself and rate-limits in
+memory. Run a single instance in this mode.
+
+### Scaled (paid)
+
+[render.paid.yaml](render.paid.yaml): API + separate BullMQ worker + Render Postgres + Render
+Key Value (Redis). Choose it as the Blueprint path on Render.
 
 The web and API run on different sites, so the session cookie is `SameSite=None; Secure`.
 Browsers that block third-party cookies (Safari, some Chrome setups) will drop it. Serving both

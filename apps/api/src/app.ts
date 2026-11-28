@@ -4,6 +4,7 @@ import express, { type ErrorRequestHandler, type Express } from 'express';
 import type { HealthResponse } from '@reposcope/shared';
 import { createAuthRouter } from './auth/routes';
 import type { AppDeps } from './deps';
+import { createInternalRouter } from './routes/internal';
 import { createRepoRouter } from './routes/repos';
 import { createWatchlistRouter } from './routes/watchlist';
 
@@ -31,6 +32,7 @@ export function createApp(deps: AppDeps): Express {
   app.use(createAuthRouter(deps));
   app.use(createRepoRouter(deps));
   app.use(createWatchlistRouter(deps));
+  if (deps.cron) app.use(createInternalRouter(deps.cron));
 
   app.use((_req, res) => {
     res.status(404).json({ error: 'not_found' });

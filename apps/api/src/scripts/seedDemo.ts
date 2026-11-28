@@ -5,7 +5,7 @@ import { createPool } from '../db/pool';
 import { createRepoStore } from '../db/repos';
 import { createSnapshotStore } from '../db/snapshots';
 import { parseQueueEnv } from '../env';
-import { createAnalyzeQueue, createRedis } from '../queue/analyzeQueue';
+import { createAnalyzeQueue, createRedis, requireRedisUrl } from '../queue/analyzeQueue';
 import { createMemoryRateLimiter } from '../queue/rateLimiter';
 
 // Pre-analyzes popular repos so a fresh demo has reports, trends and compare data without
@@ -27,7 +27,7 @@ const DEMO_REPOS = [
 async function main(): Promise<void> {
   const env = parseQueueEnv(process.env);
   const pool = createPool(env.DATABASE_URL);
-  const redis = createRedis(env.REDIS_URL);
+  const redis = createRedis(requireRedisUrl(env.REDIS_URL, 'seed:demo'));
   const queue = createAnalyzeQueue(redis);
   const deps = {
     repos: createRepoStore(pool),

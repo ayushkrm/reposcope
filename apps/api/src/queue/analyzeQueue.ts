@@ -27,6 +27,15 @@ export const ANALYZE_JOB_OPTIONS = {
   removeOnFail: 1000,
 } as const;
 
+/** For CLI scripts that hand jobs to the standalone worker, which only exists with Redis. */
+export function requireRedisUrl(url: string | undefined, script: string): string {
+  if (url) return url;
+  throw new Error(
+    `${script} needs REDIS_URL (it hands jobs to the worker). Without Redis, the API runs ` +
+      'analyses itself: trigger the refresh with POST /internal/refresh-watchlist instead.',
+  );
+}
+
 /** BullMQ needs maxRetriesPerRequest: null so blocking commands aren't cut off. */
 export function createRedis(url: string): Redis {
   return new Redis(url, { maxRetriesPerRequest: null });

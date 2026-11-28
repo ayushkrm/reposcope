@@ -1,25 +1,14 @@
-# Render Blueprint: API + worker + Postgres + Redis-compatible Key Value.
-# The web app deploys to Vercel (see apps/web/vercel.json).
-# Values marked `sync: false` are secrets you enter in the Render dashboard on first deploy.
-
-databases:
-  - name: reposcope-db
-    databaseName: reposcope
-    user: reposcope
-    plan: basic-256mb
+# FREE Render Blueprint: one free web service runs the API and processes analyses in-process
+# (no Redis, no separate worker). Postgres comes from Neon's free tier (DATABASE_URL).
+# The nightly watchlist refresh is triggered by .github/workflows/nightly-refresh.yml.
+# Values marked `sync: false` are entered in the Render dashboard on first deploy.
+# For the paid setup with a separate worker and Redis, use render.paid.yaml.
 
 services:
-  # BullMQ stores queue state here; noeviction stops Redis from silently dropping jobs.
-  - type: keyvalue
-    name: reposcope-redis
-    plan: starter
-    maxmemoryPolicy: noeviction
-    ipAllowList: [] # only reachable from services in this Render account
-
   - type: web
     name: reposcope-api
     runtime: node
-    plan: starter
+    plan: free
     healthCheckPath: /health
     # --include=dev: TypeScript is a devDependency and NODE_ENV=production would skip it.
     buildCommand: npm ci --include=dev && npm run build:shared && npm run build -w @reposcope/api
@@ -31,14 +20,7 @@ services:
       - key: NODE_VERSION
         value: '22'
       - key: DATABASE_URL
-        fromDatabase:
-          name: reposcope-db
-          property: connectionString
-      - key: REDIS_URL
-        fromService:
-          type: keyvalue
-          name: reposcope-redis
-          property: connectionString
+        sync: false # Neon connection string, including ?sslmode=require
       - key: WEB_ORIGIN
         sync: false # e.g. https://reposcope.vercel.app (no trailing slash)
       - key: GITHUB_CLIENT_ID
@@ -50,33 +32,11 @@ services:
       - key: JWT_SECRET
         generateValue: true
       - key: TOKEN_ENCRYPTION_KEY
-        sync: false # must be exactly 32 bytes base64; generate locally (see README)
+        sync: false # exactly 32 bytes, base64; generate locally (see README)
+      - key: CRON_SECRET
+        generateValue: true # copy it into the GitHub Actions secret of the same name
       - key: ANALYZE_RATE_LIMIT_PER_HOUR
         value: '10'
-
-  - type: worker
-    name: reposcope-worker
-    runtime: node
-    plan: starter
-    # --include=dev: TypeScript is a devDependency and NODE_ENV=production would skip it.
-    buildCommand: npm ci --include=dev && npm run build:shared && npm run build -w @reposcope/api
-    startCommand: npm run start:worker -w @reposcope/api
-    envVars:
-      - key: NODE_ENV
-        value: production
-      - key: NODE_VERSION
-        value: '22'
-      - key: DATABASE_URL
-        fromDatabase:
-          name: reposcope-db
-          property: connectionString
-      - key: REDIS_URL
-        fromService:
-          type: keyvalue
-          name: reposcope-redis
-          property: connectionString
-      - key: TOKEN_ENCRYPTION_KEY
-        sync: false # must be the SAME value as the API, or user tokens can't be decrypted
       - key: LLM_PROVIDER
         value: groq
       - key: LLM_MODEL
@@ -90,6 +50,6 @@ services:
       - key: LLM_FALLBACK_API_KEY
         sync: false # Gemini key
       - key: GITHUB_FALLBACK_TOKEN
-        sync: false
+        sync: false # read-only token for the nightly refresh; may be left blank
       - key: WORKER_CONCURRENCY
         value: '2'

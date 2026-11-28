@@ -1,5 +1,5 @@
 import request from 'supertest';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   CompareResponseSchema,
   JobStatusResponseSchema,
@@ -232,5 +232,40 @@ describe('watchlist', () => {
       .set('Cookie', authed(deps))
       .send({ repoId: 999 });
     expect(res.status).toBe(404);
+  });
+});
+
+describe('POST /internal/refresh-watchlist', () => {
+  const secret = 'x'.repeat(40);
+
+  function appWithCron() {
+    const deps = makeTestDeps();
+    const refreshWatchlist = vi.fn(async () => ({ queued: 3, failed: 0 }));
+    return { app: createApp({ ...deps, cron: { secret, refreshWatchlist } }), refreshWatchlist };
+  }
+
+  it('is not mounted without a cron secret', async () => {
+    const res = await request(createApp(makeTestDeps())).post('/internal/refresh-watchlist');
+    expect(res.status).toBe(404);
+  });
+
+  it('rejects a missing or wrong secret', async () => {
+    const { app, refreshWatchlist } = appWithCron();
+    expect((await request(app).post('/internal/refresh-watchlist')).status).toBe(401);
+    const wrong = await request(app)
+      .post('/internal/refresh-watchlist')
+      .set('Authorization', `Bearer ${'y'.repeat(40)}`);
+    expect(wrong.status).toBe(401);
+    expect(refreshWatchlist).not.toHaveBeenCalled();
+  });
+
+  it('runs the refresh with the right secret', async () => {
+    const { app, refreshWatchlist } = appWithCron();
+    const res = await request(app)
+      .post('/internal/refresh-watchlist')
+      .set('Authorization', `Bearer ${secret}`);
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ queued: 3, failed: 0 });
+    expect(refreshWatchlist).toHaveBeenCalledTimes(1);
   });
 });

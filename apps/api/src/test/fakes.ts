@@ -125,6 +125,7 @@ export function fakeStores() {
     markActive: vi.fn<JobStore['markActive']>(async () => undefined),
     markDone: vi.fn<JobStore['markDone']>(async () => undefined),
     markFailed: vi.fn<JobStore['markFailed']>(async () => undefined),
+    failInFlight: vi.fn<JobStore['failInFlight']>(async () => 0),
   } satisfies JobStore;
   const watchlist = {
     add: vi.fn<WatchlistStore['add']>(async () => undefined),

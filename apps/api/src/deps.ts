@@ -5,6 +5,7 @@ import type { JobStore } from './db/jobs';
 import type { RepoStore } from './db/repos';
 import type { SnapshotStore } from './db/snapshots';
 import type { WatchlistStore } from './db/watchlist';
+import type { CronConfig } from './routes/internal';
 import type { AnalyzeQueue } from './queue/analyzeQueue';
 import type { RateLimiter } from './queue/rateLimiter';
 import type { UserStore } from './users/store';
@@ -28,6 +29,8 @@ export interface AppDeps {
   watchlist: WatchlistStore;
   queue: AnalyzeQueue;
   rateLimiter: RateLimiter;
+  /** Enables POST /internal/refresh-watchlist when a CRON_SECRET is configured. */
+  cron?: CronConfig;
 }
 
 export function configFromEnv(env: Env): AppConfig {

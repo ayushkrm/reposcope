@@ -1,0 +1,33 @@
+# Re-analyzes every watched repo at 02:00 UTC by calling the API's protected cron endpoint.
+# Needed on free hosts where the API sleeps when idle, so an in-process timer can't fire.
+# Setup: Settings -> Secrets and variables -> Actions -> add API_URL and CRON_SECRET.
+# Without those secrets the job skips itself.
+
+name: Nightly watchlist refresh
+
+on:
+  schedule:
+    - cron: '0 2 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      API_URL: ${{ secrets.API_URL }}
+      CRON_SECRET: ${{ secrets.CRON_SECRET }}
+    steps:
+      - name: Trigger refresh
+        run: |
+          if [ -z "$API_URL" ] || [ -z "$CRON_SECRET" ]; then
+            echo "API_URL or CRON_SECRET secret not set; skipping."
+            exit 0
+          fi
+          # Retries cover the free instance's cold start (it can take ~1 minute to wake up).
+          curl --fail --silent --show-error \
+            --retry 6 --retry-delay 20 --retry-all-errors --max-time 90 \
+            -X POST -H "Authorization: Bearer $CRON_SECRET" \
+            "${API_URL%/}/internal/refresh-watchlist"

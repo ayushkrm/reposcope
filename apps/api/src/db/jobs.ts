@@ -19,6 +19,8 @@ export interface JobStore {
   markActive(id: number): Promise<void>;
   markDone(id: number, snapshotId: number): Promise<void>;
   markFailed(id: number, error: string, snapshotId: number | null): Promise<void>;
+  /** Fails every queued/active job. Only safe when this process is the sole job runner. */
+  failInFlight(error: string): Promise<number>;
 }
 
 interface JobRow {
@@ -97,6 +99,15 @@ export function createJobStore(pool: Pool): JobStore {
          WHERE id = $1`,
         [id, error.slice(0, 1000), snapshotId],
       );
+    },
+
+    async failInFlight(error) {
+      const { rowCount } = await pool.query(
+        `UPDATE jobs SET status = 'failed', error = $1, finished_at = now()
+         WHERE status IN ('queued', 'active')`,
+        [error.slice(0, 1000)],
+      );
+      return rowCount ?? 0;
     },
   };
 }
