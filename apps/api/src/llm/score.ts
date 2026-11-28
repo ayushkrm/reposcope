@@ -43,9 +43,16 @@ export async function scoreFacts(llm: LLMClient, facts: SufficientFacts): Promis
   const messages: LlmMessage[] = [{ role: 'user', content: buildAnalyzeUserPrompt(facts) }];
   const rawOutputs: string[] = [];
   let lastError = '';
+  let model = llm.model;
 
   for (let attempt = 1; attempt <= 2; attempt++) {
-    const text = await llm.complete({ system: SYSTEM_PROMPT, messages, maxTokens: MAX_TOKENS });
+    const completion = await llm.complete({
+      system: SYSTEM_PROMPT,
+      messages,
+      maxTokens: MAX_TOKENS,
+    });
+    const text = completion.text;
+    model = completion.model;
     rawOutputs.push(text);
 
     const validation = validateAnalysis(text);
@@ -53,7 +60,7 @@ export async function scoreFacts(llm: LLMClient, facts: SufficientFacts): Promis
       return {
         ok: true,
         analysis: validation.analysis,
-        model: llm.model,
+        model,
         promptVersion: PROMPT_VERSION,
         attempts: attempt,
       };
@@ -73,7 +80,7 @@ export async function scoreFacts(llm: LLMClient, facts: SufficientFacts): Promis
     ok: false,
     error: `LLM output invalid after 2 attempts: ${lastError}`,
     rawOutputs,
-    model: llm.model,
+    model,
     promptVersion: PROMPT_VERSION,
   };
 }

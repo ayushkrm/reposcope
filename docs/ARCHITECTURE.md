@@ -15,7 +15,7 @@ flowchart LR
     DB[(PostgreSQL<br/>JSONB snapshots)]
   end
   GH[GitHub<br/>OAuth, GraphQL, REST]
-  LLM[LLM API<br/>Claude]
+  LLM[LLM API<br/>Groq, Gemini fallback]
 
   W -- "fetch, credentials: include" --> A
   W -- "/auth/github redirect" --> GH
@@ -65,7 +65,7 @@ apps/api/src
   app.ts                    Express app (routes wired with injected deps)
   auth/                     OAuth, JWT session, crypto, middleware
   github/                   http (ETag, backoff) -> fetcher -> raw -> metrics -> facts
-  llm/                      LLMClient, Anthropic provider, prompts/analyze.v1.ts, score.ts
+  llm/                      LLMClient, Anthropic + OpenAI-compatible (Groq/Gemini) providers, fallback, prompts/analyze.v1.ts, score.ts
   analysis/                 requestAnalysis (cache/dedupe/limit), processJob, refreshWatchlist
   queue/                    BullMQ queue, Redis rate limiter
   db/                       pool, migration runner, one store per table

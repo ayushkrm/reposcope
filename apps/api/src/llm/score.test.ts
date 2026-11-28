@@ -1,12 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
 import { sufficientFacts, validAnalysis } from '../test/factsFixture';
-import type { LLMClient, LlmRequest } from './client';
+import type { LLMClient } from './client';
 import { PROMPT_VERSION, buildAnalyzeUserPrompt } from './prompts/analyze.v1';
 import { extractJson, scoreFacts } from './score';
 
 function mockLlm(replies: string[]) {
-  const complete = vi.fn<(req: LlmRequest) => Promise<string>>();
-  for (const reply of replies) complete.mockResolvedValueOnce(reply);
+  const complete = vi.fn<LLMClient['complete']>();
+  for (const reply of replies) complete.mockResolvedValueOnce({ text: reply, model: 'mock-model' });
   const llm: LLMClient = { provider: 'mock', model: 'mock-model', complete };
   return { llm, complete };
 }
@@ -24,6 +24,16 @@ describe('scoreFacts', () => {
     });
     if (result.ok) expect(result.analysis.overall).toBe(74);
     expect(complete).toHaveBeenCalledTimes(1);
+  });
+
+  it('records the model that actually answered (e.g. after a provider fallback)', async () => {
+    const complete = vi.fn<LLMClient['complete']>(async () => ({
+      text: JSON.stringify(validAnalysis),
+      model: 'gemini-3.5-flash',
+    }));
+    const llm: LLMClient = { provider: 'groq', model: 'openai/gpt-oss-120b', complete };
+    const result = await scoreFacts(llm, sufficientFacts);
+    expect(result.model).toBe('gemini-3.5-flash');
   });
 
   it('retries once with feedback when the first reply is invalid', async () => {

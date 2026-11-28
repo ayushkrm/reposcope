@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { DEFAULT_MODELS, LLM_PROVIDERS } from './llm/providers';
 
 // Validate env once at startup so a bad deploy fails loudly instead of misbehaving later.
 
@@ -30,13 +31,29 @@ const EnvSchema = QueueEnvSchema.extend({
 });
 
 const WorkerEnvSchema = QueueEnvSchema.extend({
-  LLM_PROVIDER: z.enum(['anthropic']).default('anthropic'),
-  LLM_MODEL: z.string().min(1).default('claude-opus-5-5'),
+  LLM_PROVIDER: z.enum(LLM_PROVIDERS).default('anthropic'),
+  /** Defaults to the provider's entry in DEFAULT_MODELS. */
+  LLM_MODEL: z.string().min(1).optional(),
   LLM_API_KEY: z.string().min(1, 'is required'),
+  /** Optional second provider, used when the primary one errors out. */
+  LLM_FALLBACK_PROVIDER: z.enum(LLM_PROVIDERS).optional(),
+  LLM_FALLBACK_MODEL: z.string().min(1).optional(),
+  LLM_FALLBACK_API_KEY: z.string().min(1).optional(),
   /** Used for cron/demo jobs that have no user token. Optional but recommended. */
   GITHUB_FALLBACK_TOKEN: z.string().min(1).optional(),
   WORKER_CONCURRENCY: z.coerce.number().int().positive().default(2),
-});
+})
+  .refine((env) => !env.LLM_FALLBACK_PROVIDER || env.LLM_FALLBACK_API_KEY, {
+    message: 'is required when LLM_FALLBACK_PROVIDER is set',
+    path: ['LLM_FALLBACK_API_KEY'],
+  })
+  .transform((env) => ({
+    ...env,
+    LLM_MODEL: env.LLM_MODEL ?? DEFAULT_MODELS[env.LLM_PROVIDER],
+    LLM_FALLBACK_MODEL: env.LLM_FALLBACK_PROVIDER
+      ? (env.LLM_FALLBACK_MODEL ?? DEFAULT_MODELS[env.LLM_FALLBACK_PROVIDER])
+      : undefined,
+  }));
 
 export type DbEnv = z.infer<typeof DbEnvSchema>;
 export type QueueEnv = z.infer<typeof QueueEnvSchema>;

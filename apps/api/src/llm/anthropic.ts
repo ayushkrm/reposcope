@@ -1,5 +1,5 @@
 import Anthropic from '@anthropic-ai/sdk';
-import { LlmRefusalError, type LLMClient, type LlmRequest } from './client';
+import { LlmRefusalError, type LLMClient, type LlmCompletion, type LlmRequest } from './client';
 
 export interface AnthropicClientOptions {
   apiKey: string;
@@ -24,7 +24,7 @@ export class AnthropicLLMClient implements LLMClient {
     this.client = new Anthropic({ apiKey });
   }
 
-  async complete({ system, messages, maxTokens }: LlmRequest): Promise<string> {
+  async complete({ system, messages, maxTokens }: LlmRequest): Promise<LlmCompletion> {
     const response = await this.client.beta.messages.create({
       model: this.model,
       max_tokens: maxTokens,
@@ -40,9 +40,10 @@ export class AnthropicLLMClient implements LLMClient {
       throw new LlmRefusalError('The model declined to analyze this repository');
     }
 
-    return response.content
+    const text = response.content
       .flatMap((block) => (block.type === 'text' ? [block.text] : []))
       .join('')
       .trim();
+    return { text, model: this.model };
   }
 }

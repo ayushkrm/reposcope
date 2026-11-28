@@ -11,7 +11,7 @@ import { createSnapshotStore } from './db/snapshots';
 import { createWatchlistStore } from './db/watchlist';
 import { parseWorkerEnv } from './env';
 import { collectFacts } from './github/collectFacts';
-import { createLLMClient } from './llm';
+import { createLLMClientWithFallback } from './llm';
 import {
   ANALYZE_QUEUE,
   AnalyzeJobDataSchema,
@@ -35,11 +35,21 @@ const stores = {
 
 const processDeps: ProcessDeps = {
   ...stores,
-  llm: createLLMClient({
-    provider: env.LLM_PROVIDER,
-    model: env.LLM_MODEL,
-    apiKey: env.LLM_API_KEY,
-  }),
+  llm: createLLMClientWithFallback(
+    { provider: env.LLM_PROVIDER, model: env.LLM_MODEL, apiKey: env.LLM_API_KEY },
+    env.LLM_FALLBACK_PROVIDER && env.LLM_FALLBACK_MODEL && env.LLM_FALLBACK_API_KEY
+      ? {
+          provider: env.LLM_FALLBACK_PROVIDER,
+          model: env.LLM_FALLBACK_MODEL,
+          apiKey: env.LLM_FALLBACK_API_KEY,
+        }
+      : null,
+    (err) =>
+      console.warn(
+        `[worker] ${env.LLM_PROVIDER} failed, falling back to ${env.LLM_FALLBACK_PROVIDER}:`,
+        err instanceof Error ? err.message : err,
+      ),
+  ),
   collectFacts,
   encryptionKey: parseEncryptionKey(env.TOKEN_ENCRYPTION_KEY),
   fallbackGithubToken: env.GITHUB_FALLBACK_TOKEN ?? null,
@@ -87,7 +97,12 @@ const cronTask = cron.schedule(
   { timezone: 'UTC' },
 );
 
-console.log(`[worker] listening on "${ANALYZE_QUEUE}" (model ${env.LLM_MODEL}); cron 02:00 UTC`);
+const fallbackNote = env.LLM_FALLBACK_PROVIDER
+  ? `, fallback ${env.LLM_FALLBACK_PROVIDER}/${env.LLM_FALLBACK_MODEL}`
+  : '';
+console.log(
+  `[worker] listening on "${ANALYZE_QUEUE}" (${env.LLM_PROVIDER}/${env.LLM_MODEL}${fallbackNote}); cron 02:00 UTC`,
+);
 
 async function shutdown(): Promise<void> {
   await cronTask.stop();

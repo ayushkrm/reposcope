@@ -24,7 +24,7 @@ async function setup(
   const collectFacts = vi.fn<CollectFacts>(async () => options.facts ?? sufficientFacts);
   const complete = vi.fn<LLMClient['complete']>();
   for (const reply of options.replies ?? [JSON.stringify(validAnalysis)])
-    complete.mockResolvedValueOnce(reply);
+    complete.mockResolvedValueOnce({ text: reply, model: 'mock-model' });
 
   const deps: ProcessDeps = {
     ...stores,

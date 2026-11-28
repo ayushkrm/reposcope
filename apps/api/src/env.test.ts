@@ -67,4 +67,34 @@ describe('parseWorkerEnv', () => {
     expect(() => parseWorkerEnv({ ...workerEnv, LLM_API_KEY: undefined })).toThrow(/LLM_API_KEY/);
     expect(() => parseWorkerEnv({ ...workerEnv, LLM_PROVIDER: 'other' })).toThrow(/LLM_PROVIDER/);
   });
+
+  it('defaults the model per provider and keeps an explicit one', () => {
+    expect(parseWorkerEnv({ ...workerEnv, LLM_PROVIDER: 'groq' }).LLM_MODEL).toBe(
+      'openai/gpt-oss-120b',
+    );
+    expect(parseWorkerEnv({ ...workerEnv, LLM_PROVIDER: 'gemini' }).LLM_MODEL).toBe(
+      'gemini-3.5-flash',
+    );
+    expect(
+      parseWorkerEnv({ ...workerEnv, LLM_PROVIDER: 'groq', LLM_MODEL: 'qwen/qwen3.8-27b' })
+        .LLM_MODEL,
+    ).toBe('qwen/qwen3.8-27b');
+  });
+
+  it('configures an optional fallback provider', () => {
+    const none = parseWorkerEnv(workerEnv);
+    expect(none.LLM_FALLBACK_PROVIDER).toBeUndefined();
+    expect(none.LLM_FALLBACK_MODEL).toBeUndefined();
+
+    const env = parseWorkerEnv({
+      ...workerEnv,
+      LLM_PROVIDER: 'groq',
+      LLM_FALLBACK_PROVIDER: 'gemini',
+      LLM_FALLBACK_API_KEY: 'g-test',
+    });
+    expect(env.LLM_FALLBACK_MODEL).toBe('gemini-3.5-flash');
+    expect(() => parseWorkerEnv({ ...workerEnv, LLM_FALLBACK_PROVIDER: 'gemini' })).toThrow(
+      /LLM_FALLBACK_API_KEY/,
+    );
+  });
 });
