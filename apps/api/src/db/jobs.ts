@@ -36,8 +36,13 @@ interface JobRow {
 
 const COLUMNS = 'id, repo_id, user_id, status, error, snapshot_id, created_at, finished_at';
 
-// A job stuck longer than this (e.g. worker crashed) no longer blocks new requests.
-const IN_FLIGHT_MAX_AGE = '30 minutes';
+/**
+ * A job still queued/active after this long was lost (worker crash, restart, or a serverless
+ * function that timed out). It no longer blocks new requests and is reported as failed.
+ * Real analyses finish in well under a minute, retries included.
+ */
+export const STALE_JOB_MS = 10 * 60 * 1000;
+const IN_FLIGHT_MAX_AGE = `${STALE_JOB_MS / 1000} seconds`;
 
 function toJob(row: JobRow): Job {
   return {

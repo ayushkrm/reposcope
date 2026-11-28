@@ -14,6 +14,11 @@ export interface InlineQueueOptions {
   /** First retry delay; doubles on each further attempt. */
   backoffMs: number;
   sleep?: (ms: number) => Promise<void>;
+  /**
+   * Called once per job with a promise that settles when the job is finished (waiting time
+   * included), e.g. Vercel's waitUntil so the function stays alive until then.
+   */
+  track?: (task: Promise<unknown>) => void;
 }
 
 export interface InlineQueue extends AnalyzeQueue {
@@ -26,7 +31,8 @@ export interface InlineQueue extends AnalyzeQueue {
 export function createInlineQueue(options: InlineQueueOptions): InlineQueue {
   const sleep = options.sleep ?? ((ms) => new Promise((resolve) => setTimeout(resolve, ms)));
   const waiting: AnalyzeJobData[] = [];
-  const known = new Set<number>(); // job ids waiting or running, so a duplicate enqueue is a no-op
+  // Job ids waiting or running (a duplicate enqueue is a no-op), with their completion callback.
+  const known = new Map<number, () => void>();
   const running = new Set<Promise<void>>();
   let closed = false;
   let idleWaiters: (() => void)[] = [];
@@ -66,6 +72,7 @@ export function createInlineQueue(options: InlineQueueOptions): InlineQueue {
       if (!data) break;
       const task = run(data).finally(() => {
         running.delete(task);
+        known.get(data.jobId)?.();
         known.delete(data.jobId);
         pump();
         notifyIfIdle();
@@ -78,7 +85,8 @@ export function createInlineQueue(options: InlineQueueOptions): InlineQueue {
     async enqueue(data) {
       if (closed) throw new Error('Queue is shutting down');
       if (known.has(data.jobId)) return;
-      known.add(data.jobId);
+      const finished = new Promise<void>((resolve) => known.set(data.jobId, resolve));
+      options.track?.(finished);
       waiting.push(data);
       pump();
     },
@@ -88,7 +96,10 @@ export function createInlineQueue(options: InlineQueueOptions): InlineQueue {
     },
     async close() {
       closed = true;
-      waiting.length = 0;
+      for (const dropped of waiting.splice(0)) {
+        known.get(dropped.jobId)?.();
+        known.delete(dropped.jobId);
+      }
       await Promise.allSettled([...running]);
     },
   };

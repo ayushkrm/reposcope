@@ -11,6 +11,7 @@ import {
 import { toRepoSummary, toSnapshotDto, toTrendPoint } from '../analysis/dto';
 import { requestAnalysis } from '../analysis/requestAnalysis';
 import { getAuthUserId, requireAuth } from '../auth/middleware';
+import { STALE_JOB_MS } from '../db/jobs';
 import { renderBadge } from '../badge/renderBadge';
 import type { AppDeps } from '../deps';
 
@@ -51,6 +52,15 @@ export function createRepoRouter(deps: AppDeps): Router {
     const job = Number.isInteger(id) && id > 0 ? await deps.jobs.findById(id) : null;
     if (!job) {
       res.status(404).json({ error: 'not_found' });
+      return;
+    }
+    const inFlight = job.status === 'queued' || job.status === 'active';
+    if (inFlight && Date.now() - job.createdAt.getTime() > STALE_JOB_MS) {
+      // Lost job: tell the client to stop polling, and free the repo for a new analysis.
+      const error = 'The analysis was interrupted. Please try again.';
+      await deps.jobs.markFailed(job.id, error, null);
+      const stale: JobStatusResponse = { status: 'failed', snapshotId: job.snapshotId, error };
+      res.json(stale);
       return;
     }
     const body: JobStatusResponse = {

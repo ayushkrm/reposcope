@@ -24,6 +24,7 @@
   "dependencies": {
     "@anthropic-ai/sdk": ">=0.136.0 <1.0.0",
     "@reposcope/shared": "0.1.0",
+    "@vercel/functions": "^3.12.0",
     "bullmq": "^5.30.0",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.5",

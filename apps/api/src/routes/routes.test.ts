@@ -88,6 +88,27 @@ describe('GET /jobs/:id', () => {
     });
   });
 
+  it('reports a job stuck in flight past the stale limit as failed, and records it', async () => {
+    const deps = makeTestDeps();
+    const createdAt = new Date(Date.now() - 11 * 60 * 1000);
+    deps.jobs.findById.mockResolvedValue(makeJob({ id: 5, status: 'active', createdAt }));
+    const res = await request(createApp(deps)).get('/jobs/5').set('Cookie', authed(deps));
+    expect(JobStatusResponseSchema.parse(res.body).status).toBe('failed');
+    expect(deps.jobs.markFailed).toHaveBeenCalledWith(
+      5,
+      expect.stringMatching(/interrupted/),
+      null,
+    );
+  });
+
+  it('keeps reporting a recent in-flight job as is', async () => {
+    const deps = makeTestDeps();
+    deps.jobs.findById.mockResolvedValue(makeJob({ status: 'active', createdAt: new Date() }));
+    const res = await request(createApp(deps)).get('/jobs/5').set('Cookie', authed(deps));
+    expect(JobStatusResponseSchema.parse(res.body).status).toBe('active');
+    expect(deps.jobs.markFailed).not.toHaveBeenCalled();
+  });
+
   it('404s for unknown or malformed ids', async () => {
     const deps = makeTestDeps();
     expect(
@@ -257,6 +278,15 @@ describe('POST /internal/refresh-watchlist', () => {
       .set('Authorization', `Bearer ${'y'.repeat(40)}`);
     expect(wrong.status).toBe(401);
     expect(refreshWatchlist).not.toHaveBeenCalled();
+  });
+
+  it('accepts GET as sent by Vercel Cron', async () => {
+    const { app, refreshWatchlist } = appWithCron();
+    const res = await request(app)
+      .get('/internal/refresh-watchlist')
+      .set('Authorization', `Bearer ${secret}`);
+    expect(res.status).toBe(200);
+    expect(refreshWatchlist).toHaveBeenCalledTimes(1);
   });
 
   it('runs the refresh with the right secret', async () => {

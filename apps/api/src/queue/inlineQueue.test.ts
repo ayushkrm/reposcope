@@ -86,6 +86,23 @@ describe('createInlineQueue', () => {
     );
   });
 
+  it('tracks each job from enqueue until it finishes, including time spent waiting', async () => {
+    const tracked: Promise<unknown>[] = [];
+    const queue = createInlineQueue({
+      handler: () => new Promise((resolve) => setTimeout(resolve, 5)),
+      onFinalFailure: async () => {},
+      concurrency: 1,
+      attempts: 1,
+      backoffMs: 0,
+      track: (task) => tracked.push(task),
+    });
+    await queue.enqueue(job(1));
+    await queue.enqueue(job(2)); // waits behind job 1, but is tracked immediately
+    expect(tracked).toHaveLength(2);
+    await Promise.all(tracked);
+    await queue.idle();
+  });
+
   it('rejects new jobs after close() and waits for running ones', async () => {
     let finished = false;
     const { queue } = setup(async () => {

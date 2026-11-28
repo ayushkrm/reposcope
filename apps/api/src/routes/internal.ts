@@ -1,5 +1,5 @@
 import { timingSafeEqual } from 'node:crypto';
-import { Router } from 'express';
+import { Router, type RequestHandler } from 'express';
 
 export interface CronConfig {
   /** Shared secret the scheduler sends as `Authorization: Bearer <secret>`. */
@@ -20,7 +20,8 @@ function safeEqual(a: string, b: string): boolean {
 export function createInternalRouter(cron: CronConfig): Router {
   const router = Router();
 
-  router.post('/internal/refresh-watchlist', async (req, res) => {
+  // GET for Vercel Cron (it sends Authorization: Bearer $CRON_SECRET), POST for other schedulers.
+  const handler: RequestHandler = async (req, res) => {
     const header = req.get('authorization') ?? '';
     const token = header.startsWith('Bearer ') ? header.slice('Bearer '.length) : '';
     if (!token || !safeEqual(token, cron.secret)) {
@@ -30,7 +31,9 @@ export function createInternalRouter(cron: CronConfig): Router {
     const result = await cron.refreshWatchlist();
     console.log(`[cron] watchlist refresh: ${result.queued} queued, ${result.failed} failed`);
     res.json(result);
-  });
+  };
+  router.get('/internal/refresh-watchlist', handler);
+  router.post('/internal/refresh-watchlist', handler);
 
   return router;
 }

@@ -110,22 +110,22 @@ Useful commands:
 
 ## Deployment
 
-### Free (default)
+### Free: everything on Vercel (default)
 
-| Piece                          | Host                    | Notes                                                                                                      |
-| ------------------------------ | ----------------------- | ---------------------------------------------------------------------------------------------------------- |
-| Web                            | Vercel Hobby            | Root directory `apps/web` ([apps/web/vercel.json](apps/web/vercel.json))                                   |
-| API (runs analyses in-process) | Render free web service | [render.yaml](render.yaml); sleeps after 15 min idle, ~1 min cold start                                    |
-| Postgres                       | Neon free tier          | `DATABASE_URL` with `?sslmode=require`                                                                     |
-| Nightly refresh                | GitHub Actions          | [nightly-refresh.yml](.github/workflows/nightly-refresh.yml); set `API_URL` and `CRON_SECRET` repo secrets |
+| Piece           | Vercel project                           | Notes                                                                                                                                                       |
+| --------------- | ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Web             | root directory `apps/web`                | [apps/web/vercel.json](apps/web/vercel.json)                                                                                                                |
+| API             | root directory `apps/api`                | [apps/api/vercel.json](apps/api/vercel.json): one function serves the Express app; analyses run after the response via `waitUntil`; migrations run at build |
+| Postgres        | API project → Storage → Neon (free)      | Sets `DATABASE_URL` automatically                                                                                                                           |
+| Nightly refresh | Vercel Cron (in the API's `vercel.json`) | Needs `CRON_SECRET` (32+ chars) on the API project                                                                                                          |
 
-No Redis is needed: without `REDIS_URL` the API processes analyses itself and rate-limits in
-memory. Run a single instance in this mode.
+No Redis or worker is needed. A job that is still in flight after 10 minutes is reported as failed.
 
-### Scaled (paid)
+### Other hosts
 
-[render.paid.yaml](render.paid.yaml): API + separate BullMQ worker + Render Postgres + Render
-Key Value (Redis). Choose it as the Blueprint path on Render.
+- [render.yaml](render.yaml): one free Render web service (in-process analyses) + Neon. Use
+  [nightly-refresh.yml](.github/workflows/nightly-refresh.yml) for the nightly refresh.
+- [render.paid.yaml](render.paid.yaml): API + separate BullMQ worker + Render Postgres + Redis.
 
 The web and API run on different sites, so the session cookie is `SameSite=None; Secure`.
 Browsers that block third-party cookies (Safari, some Chrome setups) will drop it. Serving both
