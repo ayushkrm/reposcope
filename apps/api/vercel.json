@@ -2,11 +2,23 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
   "installCommand": "cd ../.. && npm ci",
-  "buildCommand": "cd ../.. && npm run build:shared && npm run db:migrate -w @reposcope/api && mkdir -p apps/api/public",
+  "buildCommand": "cd ../.. && npm run build:shared && npm run db:migrate -w @reposcope/api",
   "outputDirectory": "public",
-  "rewrites": [{ "source": "/(.*)", "destination": "/api" }],
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": "/api"
+    }
+  ],
   "functions": {
-    "api/index.ts": { "maxDuration": 60 }
+    "api/index.ts": {
+      "maxDuration": 60
+    }
   },
-  "crons": [{ "path": "/internal/refresh-watchlist", "schedule": "0 2 * * *" }]
+  "crons": [
+    {
+      "path": "/internal/refresh-watchlist",
+      "schedule": "0 2 * * *"
+    }
+  ]
 }
