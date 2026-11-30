@@ -4,7 +4,7 @@ export function Footer() {
   return (
     <footer className="border-t border-line">
       <div className="mx-auto flex max-w-6xl flex-wrap justify-between gap-4 px-4 py-7 text-sm text-ink-muted sm:px-8">
-        <span>RepoScope · MIT License</span>
+        <span>RepoScope</span>
         {/* Project links only render once NEXT_PUBLIC_REPO_URL points at the public repo. */}
         {REPO_URL && (
           <div className="flex gap-6">

@@ -161,9 +161,6 @@ export default async function HomePage({ searchParams }: HomePageProps) {
               GitHub login failed. Please try again.
             </p>
           )}
-          <span className="self-start rounded-full bg-brand-100 px-3 py-1.5 font-mono text-[13px] text-brand-600">
-            Open source · MIT
-          </span>
           <h1 className="font-display text-[44px] leading-[1.02] font-bold tracking-[-0.035em] sm:text-[64px]">
             Is this repo healthy? Know in under a minute.
           </h1>
